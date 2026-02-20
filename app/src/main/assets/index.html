@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>காணி நில கணக்கெடுப்பு - தரவு மேலாண்மை அமைப்பு</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Noto Sans Tamil','Segoe UI',Arial,sans-serif;
+  background: linear-gradient(135deg,#0f2027 0%,#203a43 50%,#2c5364 100%);
+  min-height:100vh; padding:20px;
+}
+.container { max-width:1500px; margin:0 auto; }
+
+/* HEADER */
+.header {
+  background: linear-gradient(90deg,#1b4332,#2d6a4f);
+  border-radius:12px; padding:18px 28px; margin-bottom:18px;
+  box-shadow:0 4px 20px rgba(0,0,0,.35);
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+}
+.header .logo { font-size:44px; }
+.header .title { flex:1; }
+.header h1 { color:#f9c74f; font-size:21px; margin-bottom:4px; }
+.header p  { color:#b7e4c7; font-size:13px; }
+.btn-ghost {
+  background:rgba(255,255,255,.15); color:#fff;
+  border:1px solid rgba(255,255,255,.3);
+  padding:8px 14px; border-radius:8px; font-size:12px; font-weight:700;
+  cursor:pointer; font-family:inherit; transition:background .2s;
+}
+.btn-ghost:hover { background:rgba(255,255,255,.28); }
+
+/* EDIT DATA PANEL */
+.edit-panel {
+  display:none; background:linear-gradient(135deg,#1a0a00,#2d1500);
+  border-radius:12px; padding:22px; margin-bottom:18px;
+  border:2px solid #f9c74f;
+}
+.edit-panel.visible { display:block; }
+.edit-panel h3 { color:#f9c74f; font-size:15px; margin-bottom:4px; }
+.edit-panel .sub { color:#ffcc80; font-size:12px; margin-bottom:14px; }
+.edit-panel textarea {
+  width:100%; height:320px; background:#0d1b00; color:#a8d8a8;
+  border:1px solid #2d4a1e; border-radius:8px; padding:14px;
+  font-family:'IBM Plex Mono',monospace; font-size:12px; line-height:1.7;
+  resize:vertical;
+}
+.edit-panel textarea:focus { outline:none; border-color:#f9c74f; }
+.edit-btns { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+.btn-load {
+  background:linear-gradient(135deg,#1b4332,#2d6a4f); color:#fff;
+  border:none; padding:10px 22px; border-radius:8px; font-size:14px;
+  font-weight:700; cursor:pointer; font-family:inherit; transition:all .2s;
+}
+.btn-load:hover { background:linear-gradient(135deg,#0d2218,#1b4332); transform:translateY(-1px); }
+.btn-reset-data {
+  background:rgba(255,255,255,.1); color:#ffcc80;
+  border:1px solid rgba(255,255,255,.2);
+  padding:10px 18px; border-radius:8px; font-size:13px;
+  cursor:pointer; font-family:inherit;
+}
+.edit-hint {
+  background:rgba(249,199,79,.1); border-left:3px solid #f9c74f;
+  padding:10px 14px; border-radius:6px; color:#ffe082;
+  font-size:12px; line-height:1.8; margin-top:10px;
+}
+.edit-hint code {
+  background:rgba(255,255,255,.15); padding:1px 6px;
+  border-radius:4px; font-family:'IBM Plex Mono',monospace;
+}
+
+/* FOLDER GUIDE */
+.folder-guide {
+  display:none; background:linear-gradient(135deg,#0d1b2a,#1b263b);
+  border-radius:12px; padding:22px; margin-bottom:18px;
+  border:1px solid rgba(255,255,255,.1);
+}
+.folder-guide.visible { display:block; }
+.folder-guide h3 { color:#f9c74f; font-size:15px; margin-bottom:14px; }
+.ftree {
+  font-family:'IBM Plex Mono',monospace; font-size:12.5px;
+  color:#a8d8a8; line-height:2.1; background:rgba(0,0,0,.35);
+  padding:16px 20px; border-radius:8px; overflow-x:auto;
+}
+.ftree .fd { color:#90caf9; font-weight:600; }
+.ftree .fp { color:#ef9a9a; }
+.ftree .fc { color:#78909c; font-style:italic; }
+.guide-note {
+  margin-top:12px; padding:14px 18px;
+  background:rgba(255,255,255,.07); border-radius:8px;
+  color:#b7e4c7; font-size:13px; line-height:1.9;
+}
+.guide-note code {
+  background:rgba(249,199,79,.2); color:#f9c74f;
+  padding:1px 7px; border-radius:4px;
+  font-family:'IBM Plex Mono',monospace; font-size:12px;
+}
+
+/* FILTERS */
+.filters {
+  background:#fff; border-radius:12px; padding:22px;
+  margin-bottom:18px; box-shadow:0 4px 20px rgba(0,0,0,.2);
+}
+.filters h2 { color:#1b4332; font-size:16px; margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+.filter-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }
+.filter-item label { display:block; color:#555; font-size:13px; font-weight:600; margin-bottom:5px; }
+.filter-item select {
+  width:100%; padding:9px 13px; border:2px solid #e0e0e0;
+  border-radius:8px; font-size:14px; font-family:inherit; background:#fff;
+}
+.filter-item select:focus { outline:none; border-color:#2d6a4f; }
+.filter-item select:disabled { background:#f5f5f5; cursor:not-allowed; }
+.btn { padding:10px 22px; border:none; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; transition:all .2s; }
+.btn-primary { background:#2d6a4f; color:#fff; }
+.btn-primary:hover { background:#1b4332; transform:translateY(-2px); }
+.btn-secondary { background:#e0e0e0; color:#333; }
+.btn-secondary:hover { background:#ccc; }
+
+/* LAYOUT */
+.content {
+  display:grid; grid-template-columns:340px 1fr;
+  gap:18px; height:calc(100vh - 285px); min-height:520px;
+}
+.left-col {
+  display:flex; flex-direction:column; gap:14px; overflow:hidden;
+}
+
+/* CLAIMS PANEL */
+.claims-panel {
+  background:#fff; border-radius:12px; padding:18px;
+  box-shadow:0 4px 20px rgba(0,0,0,.2);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.claims-panel h3 { color:#1b4332; font-size:15px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; }
+.cp-count { background:#2d6a4f; color:#fff; padding:3px 12px; border-radius:20px; font-size:12px; }
+.search-box input {
+  width:100%; padding:9px 13px; border:2px solid #e0e0e0;
+  border-radius:8px; font-size:13px; font-family:inherit; margin-bottom:10px;
+}
+.search-box input:focus { outline:none; border-color:#2d6a4f; }
+.claims-list { flex:1; overflow-y:auto; margin:0 -18px; padding:0 18px; }
+.claim-item {
+  background:#f8f9fa; border-left:4px solid #2d6a4f;
+  padding:11px 13px; margin-bottom:9px; border-radius:6px;
+  cursor:pointer; transition:all .2s;
+}
+.claim-item:hover { background:#e8f5ee; transform:translateX(4px); }
+.claim-item.active { background:#2d6a4f; color:#fff; border-left-color:#f9c74f; }
+.claim-item .cname { font-weight:700; font-size:14px; margin-bottom:3px; }
+.claim-item .cmeta { font-size:11px; opacity:.8; }
+.claim-item.active .cmeta { opacity:1; }
+
+/* PUBLIC LAND PANEL */
+.pub-panel {
+  background:#fff; border-radius:12px; padding:16px;
+  box-shadow:0 4px 20px rgba(0,0,0,.2);
+  border-top:4px solid #00796b;
+  display:none; flex-direction:column; overflow:hidden;
+  flex-shrink:0;
+}
+.pub-panel.visible { display:flex; }
+.pub-panel h3 { color:#004d40; font-size:14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; }
+.pub-count { background:#00796b; color:#fff; padding:3px 10px; border-radius:20px; font-size:11px; }
+.pub-list { overflow-y:auto; max-height:200px; }
+.pub-item {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:8px 0; border-bottom:1px solid #e0f2f1;
+}
+.pub-item:last-child { border-bottom:none; }
+.pub-tag { background:#00796b; color:#fff; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; min-width:52px; text-align:center; }
+.pub-name { font-size:12px; color:#004d40; font-weight:600; flex:1; }
+.pub-area { font-size:11px; color:#777; }
+
+/* DETAILS PANEL */
+.details-panel {
+  background:#fff; border-radius:12px; padding:22px;
+  box-shadow:0 4px 20px rgba(0,0,0,.2); overflow-y:auto;
+}
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#999; text-align:center; }
+.empty-state .eicon { font-size:58px; margin-bottom:14px; opacity:.28; }
+
+/* VILLAGE BANNER */
+.village-banner {
+  background:linear-gradient(135deg,#0d47a1,#1565c0);
+  border-radius:10px; padding:16px 20px; margin-bottom:16px;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+}
+.vb-info h3 { color:#90caf9; font-size:15px; margin-bottom:3px; }
+.vb-info p  { color:rgba(255,255,255,.8); font-size:12px; }
+
+/* CLAIM HEADER */
+.detail-header {
+  background:linear-gradient(135deg,#1b4332,#2d6a4f);
+  color:#fff; padding:16px 20px; border-radius:10px; margin-bottom:14px;
+}
+.detail-header h2 { font-size:18px; margin-bottom:5px; color:#f9c74f; }
+.detail-header .dsub { font-size:13px; opacity:.9; }
+
+/* PDF SECTION */
+.pdf-section {
+  background:#f8f9fa; border:2px solid #e8f5ee;
+  border-radius:10px; padding:16px; margin-bottom:16px;
+}
+.pdf-section-title {
+  font-size:12px; font-weight:700; color:#555;
+  text-transform:uppercase; letter-spacing:.6px; margin-bottom:12px;
+  display:flex; align-items:center; gap:8px;
+}
+.plot-pdf-row {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:10px 0; border-bottom:1px solid #e8e8e8;
+}
+.plot-pdf-row:last-child { border-bottom:none; padding-bottom:0; }
+.plot-tag {
+  background:#2d6a4f; color:#fff; padding:4px 12px;
+  border-radius:20px; font-size:12px; font-weight:700; min-width:72px; text-align:center;
+}
+.plot-area-lbl { font-size:12px; color:#555; min-width:100px; }
+
+/* PDF BUTTONS */
+.pbtn {
+  padding:8px 14px; border:none; border-radius:7px; font-size:12px; font-weight:700;
+  cursor:pointer; font-family:inherit; transition:all .18s;
+  display:inline-flex; align-items:center; gap:5px;
+}
+.pbtn:hover { transform:translateY(-2px); box-shadow:0 4px 10px rgba(0,0,0,.2); }
+.pbtn-cult { background:linear-gradient(135deg,#b71c1c,#e53935); color:#fff; }
+.pbtn-vil  { background:linear-gradient(135deg,#0d47a1,#1565c0); color:#fff; }
+.pbtn-pub  { background:linear-gradient(135deg,#004d40,#00796b); color:#fff; }
+
+/* STATS */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+.stat-box { background:linear-gradient(135deg,#1b4332,#2d6a4f); color:#fff; padding:13px; border-radius:10px; text-align:center; }
+.stat-box .snum { font-size:24px; font-weight:900; color:#f9c74f; line-height:1; }
+.stat-box .slbl { font-size:10px; opacity:.9; margin-top:5px; }
+
+/* ALERTS */
+.alert { padding:11px 15px; border-radius:8px; margin-bottom:13px; font-size:13px; line-height:1.6; }
+.alert-info { background:#e3f2fd; border-left:4px solid #2196f3; color:#1565c0; }
+.alert-warn { background:#fff3cd; border-left:4px solid #ffc107; color:#856404; }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(80px);
+  background:#1b4332; color:#fff; padding:14px 28px; border-radius:50px;
+  font-size:14px; font-weight:600; z-index:9999; opacity:0;
+  transition:all 0.35s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 8px 30px rgba(0,0,0,.4); white-space:nowrap; pointer-events:none;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ERROR TOAST */
+.toast.error { background:#b71c1c; }
+
+@media(max-width:1024px){
+  .content { grid-template-columns:1fr; height:auto; }
+  .claims-panel { max-height:280px; }
+  .stats-row { grid-template-columns:repeat(2,1fr); }
+}
+
+
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">🗺️</div>
+  <div class="title">
+    <h1>காணி நில கணக்கெடுப்பு - தரவு மேலாண்மை அமைப்பு</h1>
+    <p>Kani Land Survey – Data Management System | Forest Rights Act 2006</p>
+  </div>
+  <button class="btn-ghost" onclick="toggleEdit()" style="background:rgba(249,199,79,.2);border-color:#f9c74f;color:#f9c74f;">✏️ Edit Data</button>
+  <button class="btn-ghost" onclick="toggleGuide()">📁 Folder Guide</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     EDIT DATA PANEL — paste your real claimant data here
+     ══════════════════════════════════════════════════════ -->
+<div class="edit-panel" id="editPanel">
+  <h3>✏️ உங்கள் தரவை இங்கே சேர்க்கவும் / Add Your Real Claimant Data</h3>
+  <div class="sub">Edit the JSON below → click "Load Data" → data updates instantly. No coding needed.</div>
+  <textarea id="dataEditor" spellcheck="false"></textarea>
+  <div class="edit-btns">
+    <button class="btn-load" onclick="loadEditorData()">✅ Load Data</button>
+    <button class="btn-reset-data" onclick="resetEditorData()">↩ Reset to Demo</button>
+    <span style="color:#aaa;font-size:12px;">Changes stay until page refresh</span>
+  </div>
+  <div class="edit-hint">
+    <strong>📋 Format for each person:</strong><br>
+    <code>{ "id":1, "name":"Jaya W/O Jayan", "surveyNo":"1", "claimNo":1, "totalPlots":3, "totalArea":{"ha":0.65,"ac":1.60},</code><br>
+    <code>&nbsp;&nbsp;"plots":[{"id":"CL001","area":{"ha":0.05,"ac":0.12}}, {"id":"CL002","area":{"ha":0.19,"ac":0.47}}, ...]}</code><br><br>
+    • <code>"id"</code> = unique number (1,2,3…)<br>
+    • <code>"claimNo"</code> = gram sabha claim number<br>
+    • <code>"plots"</code> = list of plot IDs — these must match your PDF filenames (CL001.pdf, CL002.pdf…)<br>
+    • Village name key must match dropdown exactly (e.g. <code>"Kadayal"</code>)
+  </div>
+</div>
+
+<!-- FOLDER GUIDE -->
+<div class="folder-guide" id="folderGuide">
+  <h3>📁 உங்கள் கோப்பக அமைப்பு / Folder Structure on E:\Kani app\</h3>
+  <div class="ftree">
+<span class="fd">E:\Kani app\</span><br>
+&nbsp;&nbsp;<span class="fd">kani_survey_webapp_FINAL.html</span> &nbsp;<span class="fc">← this HTML file (keep here)</span><br>
+&nbsp;&nbsp;<span class="fd">pdf\</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="fd">claims\</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fd">3.Cultivation_Land_Sketch\</span> &nbsp;<span class="fc">← CL001.pdf to CL175.pdf</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fp">CL001.pdf  CL002.pdf  CL003.pdf  …  CL175.pdf</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fp">Kadayal_Village.pdf</span> &nbsp;<span class="fc">← rename your Kadayal.pdf to Kadayal_Village.pdf, put here</span>
+  </div>
+  <div class="guide-note">
+    <strong>📌 PDF Naming:</strong> Sketch files named exactly by Plot ID → <code>CL001.pdf</code>, <code>CL002.pdf</code> … <code>CL175.pdf</code><br>
+    <strong>📌 Village PDF:</strong> Rename your <code>Kadayal.pdf</code> → <code>Kadayal_Village.pdf</code> and place it in <code>pdf\claims\3.Cultivation_Land_Sketch\</code> (same folder as CL001.pdf)<br>
+    <strong>⚠️ Opening method:</strong> Double-click HTML → Chrome/Edge opens it. PDFs open in new tab. If nothing opens, check browser popup settings (allow popups for <em>file://</em>).
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="filters">
+  <h2>📍 இடம் தேர்ந்தெடுக்கவும் / Select Location</h2>
+  <div class="filter-grid">
+    <div class="filter-item">
+      <label>மாநிலம் / State</label>
+      <select id="state" onchange="loadDistricts()">
+        <option value="">-- தேர்ந்தெடுக்கவும் --</option>
+        <option value="TN">Tamil Nadu / தமிழ்நாடு</option>
+      </select>
+    </div>
+    <div class="filter-item">
+      <label>மாவட்டம் / District</label>
+      <select id="district" disabled onchange="loadTaluks()">
+        <option value="">-- தேர்ந்தெடுக்கவும் --</option>
+      </select>
+    </div>
+    <div class="filter-item">
+      <label>தாலுக்கா / Taluk</label>
+      <select id="taluk" disabled onchange="loadVillages()">
+        <option value="">-- தேர்ந்தெடுக்கவும் --</option>
+      </select>
+    </div>
+    <div class="filter-item">
+      <label>கிராமம் / Village</label>
+      <select id="village" disabled onchange="loadClaims()">
+        <option value="">-- தேர்ந்தெடுக்கவும் --</option>
+      </select>
+    </div>
+  </div>
+  <div style="margin-top:13px;display:flex;gap:10px;flex-wrap:wrap;">
+    <button class="btn btn-primary" onclick="loadClaims()">📊 கணக்கெடுப்பு தரவை காட்டு</button>
+    <button class="btn btn-secondary" onclick="resetFilters()">🔄 மீட்டமை</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content">
+  <!-- LEFT COLUMN: Claims + Public Land -->
+  <div class="left-col">
+
+    <!-- INDIVIDUAL CLAIMS -->
+    <div class="claims-panel" style="flex:1;overflow:hidden;">
+      <h3>
+        <span>👥 பயனாளி பட்டியல்</span>
+        <span class="cp-count" id="claimCount">0</span>
+      </h3>
+      <div class="search-box">
+        <input type="text" id="searchBox" placeholder="🔍 பெயர் தேடவும்..." oninput="filterClaims()">
+      </div>
+      <div class="claims-list" id="claimsList">
+        <div class="empty-state"><div class="eicon">📋</div><p>மாவட்டம், தாலுக்கா,<br>கிராமம் தேர்ந்தெடுக்கவும்</p></div>
+      </div>
+    </div>
+
+    <!-- PUBLIC LAND BOX -->
+    <div class="pub-panel" id="pubPanel">
+      <h3>
+        <span>🏛️ பொது நிலங்கள் / Public Land</span>
+        <span class="pub-count">6</span>
+      </h3>
+      <div class="pub-list" id="pubList"></div>
+    </div>
+
+  </div>
+
+  <!-- DETAILS PANEL -->
+  <div class="details-panel" id="detailsPanel">
+    <div class="empty-state"><div class="eicon">👈</div><p>பயனாளி பட்டியலில் இருந்து<br>ஒரு கோரிக்கையை தேர்ந்தெடுக்கவும்</p></div>
+  </div>
+</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DEFAULT DATA — 6 demo records
+// Add YOUR real data using the "✏️ Edit Data" button above
+// ═══════════════════════════════════════════════════════════════
+const DEFAULT_DATA = {
+  districts:{ TN:['Kanyakumari'] },
+  taluks:{
+    'Kanyakumari':['Vilavancode']
+  },
+  villages:{
+    'Vilavancode':['Kadayal']
+  },
+  claims:{
+    'Kadayal':[
+      {id:1,name:'JAYA W/O JAYAN',surveyNo:'1',claimNo:1,totalPlots:3,totalArea:{ha:0.65,ac:1.6},plots:[{id:'CL001',area:{ha:0.05,ac:0.12}},{id:'CL002',area:{ha:0.19,ac:0.47}},{id:'CL003',area:{ha:0.41,ac:1.01}}]},
+      {id:2,name:'LALITHA W/O VISWANATHAN',surveyNo:'2',claimNo:2,totalPlots:2,totalArea:{ha:0.07,ac:0.17},plots:[{id:'CL008',area:{ha:0.04,ac:0.1}},{id:'CL004',area:{ha:0.03,ac:0.07}}]},
+      {id:3,name:'DEEPA W/O PAUL',surveyNo:'3',claimNo:3,totalPlots:3,totalArea:{ha:1.16,ac:2.86},plots:[{id:'CL005',area:{ha:0.12,ac:0.3}},{id:'CL006',area:{ha:0.02,ac:0.04}},{id:'CL007',area:{ha:1.02,ac:2.52}}]},
+      {id:4,name:'VIJAYAN S/O RAMANKANI',surveyNo:'4',claimNo:4,totalPlots:2,totalArea:{ha:0.62,ac:1.53},plots:[{id:'CL009',area:{ha:0.02,ac:0.04}},{id:'CL010',area:{ha:0.6,ac:1.49}}]},
+      {id:5,name:'CHANDIRAN S/O RAMANKANI',surveyNo:'5',claimNo:5,totalPlots:5,totalArea:{ha:1.61,ac:4.0},plots:[{id:'CL011',area:{ha:0.1,ac:0.25}},{id:'CL012',area:{ha:0.13,ac:0.33}},{id:'CL013',area:{ha:0.85,ac:2.1}},{id:'CL014',area:{ha:0.27,ac:0.67}},{id:'CL015',area:{ha:0.26,ac:0.65}}]},
+      {id:6,name:'T.R.BINDHU W/O SURRENDIRAN',surveyNo:'6',claimNo:6,totalPlots:2,totalArea:{ha:0.19,ac:0.46},plots:[{id:'CL016',area:{ha:0.17,ac:0.41}},{id:'CL017',area:{ha:0.02,ac:0.05}}]},
+      {id:7,name:'LAKSHMI W/O SREEDHARANKANI',surveyNo:'7',claimNo:7,totalPlots:3,totalArea:{ha:1.08,ac:2.68},plots:[{id:'CL018',area:{ha:0.44,ac:1.08}},{id:'CL019',area:{ha:0.26,ac:0.65}},{id:'CL020',area:{ha:0.38,ac:0.95}}]},
+      {id:8,name:'REVINDRAN S/O KRISHNANKUTTIKANI',surveyNo:'8',claimNo:8,totalPlots:2,totalArea:{ha:0.32,ac:0.8},plots:[{id:'CL021',area:{ha:0.23,ac:0.58}},{id:'CL022',area:{ha:0.09,ac:0.22}}]},
+      {id:9,name:'THANGAPPAN S/O KRISHNANKANI',surveyNo:'9',claimNo:9,totalPlots:3,totalArea:{ha:1.1,ac:2.73},plots:[{id:'CL023',area:{ha:0.03,ac:0.08}},{id:'CL024',area:{ha:0.04,ac:0.11}},{id:'CL025',area:{ha:1.03,ac:2.54}}]},
+      {id:10,name:'SIVARAMAN S/O MUNDANKANI',surveyNo:'10',claimNo:10,totalPlots:4,totalArea:{ha:3.46,ac:8.58},plots:[{id:'CL026',area:{ha:0.19,ac:0.47}},{id:'CL027',area:{ha:0.22,ac:0.56}},{id:'CL028',area:{ha:0.28,ac:0.7}},{id:'CL029',area:{ha:2.77,ac:6.85}}]},
+      {id:11,name:'POOMALAI W/O MUNDANKANI',surveyNo:'11',claimNo:11,totalPlots:3,totalArea:{ha:1.15,ac:2.83},plots:[{id:'CL030',area:{ha:0.43,ac:1.05}},{id:'CL031',area:{ha:0.28,ac:0.69}},{id:'CL032',area:{ha:0.44,ac:1.09}}]},
+      {id:12,name:'MANIMEGALAI W/O UDAYAKRISHNAN',surveyNo:'12',claimNo:12,totalPlots:2,totalArea:{ha:0.71,ac:1.75},plots:[{id:'CL033',area:{ha:0.12,ac:0.29}},{id:'CL034',area:{ha:0.59,ac:1.46}}]},
+      {id:13,name:'VILLALAN S/O PARAPPANKANI',surveyNo:'13',claimNo:13,totalPlots:5,totalArea:{ha:1.52,ac:3.76},plots:[{id:'CL035',area:{ha:0.29,ac:0.72}},{id:'CL036',area:{ha:0.16,ac:0.4}},{id:'CL037',area:{ha:0.52,ac:1.28}},{id:'CL038',area:{ha:0.07,ac:0.17}},{id:'CL039',area:{ha:0.48,ac:1.19}}]},
+      {id:14,name:'KRISHNANKUTTY S/O KOCHANKANI',surveyNo:'14',claimNo:14,totalPlots:1,totalArea:{ha:0.34,ac:0.83},plots:[{id:'CL040',area:{ha:0.34,ac:0.83}}]},
+      {id:15,name:'SASIDARAN S/O BALANKANI',surveyNo:'15',claimNo:15,totalPlots:3,totalArea:{ha:0.91,ac:2.27},plots:[{id:'CL041',area:{ha:0.06,ac:0.16}},{id:'CL042',area:{ha:0.09,ac:0.22}},{id:'CL043',area:{ha:0.76,ac:1.89}}]},
+      {id:16,name:'SARASAMMA W/O BALANKANI',surveyNo:'16',claimNo:16,totalPlots:1,totalArea:{ha:0.09,ac:0.23},plots:[{id:'CL044',area:{ha:0.09,ac:0.23}}]},
+      {id:17,name:'THULASIDARAN S/O BALAKRISHNAN',surveyNo:'17',claimNo:17,totalPlots:2,totalArea:{ha:0.21,ac:0.52},plots:[{id:'CL045',area:{ha:0.19,ac:0.48}},{id:'CL046',area:{ha:0.02,ac:0.04}}]},
+      {id:18,name:'CHELLAMMA W/O BALAKSISHNAN',surveyNo:'18',claimNo:18,totalPlots:3,totalArea:{ha:0.38,ac:0.93},plots:[{id:'CL047',area:{ha:0.18,ac:0.44}},{id:'CL048',area:{ha:0.18,ac:0.45}},{id:'CL049',area:{ha:0.02,ac:0.04}}]},
+      {id:19,name:'SANTHINI W/O GIRISHKUMAR',surveyNo:'19',claimNo:19,totalPlots:2,totalArea:{ha:0.27,ac:0.67},plots:[{id:'CL050',area:{ha:0.25,ac:0.62}},{id:'CL051',area:{ha:0.02,ac:0.05}}]},
+      {id:20,name:'SHAJI S/O BASKARANKANI',surveyNo:'20',claimNo:20,totalPlots:1,totalArea:{ha:0.14,ac:0.34},plots:[{id:'CL052',area:{ha:0.14,ac:0.34}}]},
+      {id:21,name:'KUNJURAMAN S/O CHANDIRANKANI',surveyNo:'21',claimNo:21,totalPlots:4,totalArea:{ha:1.27,ac:3.12},plots:[{id:'CL053',area:{ha:0.05,ac:0.12}},{id:'CL054',area:{ha:0.13,ac:0.32}},{id:'CL055',area:{ha:0.23,ac:0.56}},{id:'CL056',area:{ha:0.86,ac:2.12}}]},
+      {id:22,name:'PANKAJAM W/O MANOHARAN',surveyNo:'22',claimNo:22,totalPlots:3,totalArea:{ha:0.74,ac:1.84},plots:[{id:'CL057',area:{ha:0.01,ac:0.02}},{id:'CL058',area:{ha:0.1,ac:0.25}},{id:'CL059',area:{ha:0.63,ac:1.57}}]},
+      {id:23,name:'CHANDRA W/O SAILAN',surveyNo:'23',claimNo:23,totalPlots:2,totalArea:{ha:0.61,ac:1.5},plots:[{id:'CL060',area:{ha:0.16,ac:0.4}},{id:'CL061',area:{ha:0.45,ac:1.1}}]},
+      {id:24,name:'PUSHPALATHA W/O INDHUKUMAR',surveyNo:'24',claimNo:24,totalPlots:4,totalArea:{ha:0.64,ac:1.6},plots:[{id:'CL062',area:{ha:0.24,ac:0.6}},{id:'CL063',area:{ha:0.1,ac:0.24}},{id:'CL064',area:{ha:0.19,ac:0.48}},{id:'CL065',area:{ha:0.11,ac:0.28}}]},
+      {id:25,name:'ASHWATHI W/O LAL',surveyNo:'25',claimNo:25,totalPlots:1,totalArea:{ha:0.06,ac:0.14},plots:[{id:'CL066',area:{ha:0.06,ac:0.14}}]},
+      {id:26,name:'SATHISH S/O GOVINDHAN',surveyNo:'26',claimNo:26,totalPlots:4,totalArea:{ha:1.01,ac:2.5},plots:[{id:'CL067',area:{ha:0.31,ac:0.76}},{id:'CL068',area:{ha:0.09,ac:0.23}},{id:'CL069',area:{ha:0.37,ac:0.91}},{id:'CL070',area:{ha:0.24,ac:0.6}}]},
+      {id:27,name:'SHEEJA W/O PREMKUMAR',surveyNo:'27',claimNo:27,totalPlots:2,totalArea:{ha:0.5,ac:1.23},plots:[{id:'CL071',area:{ha:0.3,ac:0.73}},{id:'CL072',area:{ha:0.2,ac:0.5}}]},
+      {id:28,name:'JAYA W/O NAGAPPAN',surveyNo:'28',claimNo:28,totalPlots:2,totalArea:{ha:0.54,ac:1.34},plots:[{id:'CL073',area:{ha:0.5,ac:1.23}},{id:'CL074',area:{ha:0.04,ac:0.11}}]},
+      {id:29,name:'SINDHU W/O BIJJI',surveyNo:'29',claimNo:29,totalPlots:1,totalArea:{ha:0.03,ac:0.08},plots:[{id:'CL075',area:{ha:0.03,ac:0.08}}]},
+      {id:30,name:'SREEKUMAR.C S/O CHELLANKANI',surveyNo:'30',claimNo:30,totalPlots:2,totalArea:{ha:0.15,ac:0.38},plots:[{id:'CL076',area:{ha:0.05,ac:0.12}},{id:'CL164',area:{ha:0.1,ac:0.26}}]},
+      {id:31,name:'VINITH S/O VIKARAMAN',surveyNo:'31',claimNo:31,totalPlots:2,totalArea:{ha:0.59,ac:1.45},plots:[{id:'CL174',area:{ha:0.03,ac:0.07}},{id:'CL077',area:{ha:0.56,ac:1.38}}]},
+      {id:32,name:'SAJITHAKUMARI W/O PRABHU',surveyNo:'32',claimNo:32,totalPlots:2,totalArea:{ha:0.35,ac:0.86},plots:[{id:'CL078',area:{ha:0.21,ac:0.52}},{id:'CL079',area:{ha:0.14,ac:0.34}}]},
+      {id:33,name:'RAMACHANDRAN S/O APPUKANI',surveyNo:'33',claimNo:33,totalPlots:1,totalArea:{ha:0.34,ac:0.83},plots:[{id:'CL080',area:{ha:0.34,ac:0.83}}]},
+      {id:34,name:'SURENDRAN S/O KUNJIKRISHNANKANI',surveyNo:'34',claimNo:34,totalPlots:3,totalArea:{ha:0.9,ac:2.23},plots:[{id:'CL081',area:{ha:0.28,ac:0.69}},{id:'CL082',area:{ha:0.14,ac:0.34}},{id:'CL083',area:{ha:0.48,ac:1.2}}]},
+      {id:35,name:'BASURAN S/O KUNJUKRISHNANKANI',surveyNo:'35',claimNo:35,totalPlots:1,totalArea:{ha:0.45,ac:1.1},plots:[{id:'CL084',area:{ha:0.45,ac:1.1}}]},
+      {id:36,name:'RAJESHKUMAR S/O SURENDIRAN',surveyNo:'36',claimNo:36,totalPlots:1,totalArea:{ha:0.22,ac:0.55},plots:[{id:'CL085',area:{ha:0.22,ac:0.55}}]},
+      {id:37,name:'BASKARANKANI S/O NARAYANANKANI',surveyNo:'37',claimNo:37,totalPlots:2,totalArea:{ha:0.23,ac:0.54},plots:[{id:'CL086',area:{ha:0.12,ac:0.28}},{id:'CL087',area:{ha:0.11,ac:0.26}}]},
+      {id:38,name:'SAJINDRAN S/O GOPIKANI',surveyNo:'38',claimNo:38,totalPlots:2,totalArea:{ha:0.31,ac:0.77},plots:[{id:'CL088',area:{ha:0.24,ac:0.59}},{id:'CL089',area:{ha:0.07,ac:0.18}}]},
+      {id:39,name:'GIRIJA W/O RAVIKANI',surveyNo:'39',claimNo:39,totalPlots:4,totalArea:{ha:2.25,ac:5.56},plots:[{id:'CL090',area:{ha:0.08,ac:0.21}},{id:'CL091',area:{ha:0.33,ac:0.81}},{id:'CL092',area:{ha:0.74,ac:1.82}},{id:'CL095',area:{ha:1.1,ac:2.72}}]},
+      {id:40,name:'VINU S/O SUKUMARANKANI',surveyNo:'40',claimNo:40,totalPlots:5,totalArea:{ha:2.84,ac:7.03},plots:[{id:'CL096',area:{ha:0.09,ac:0.23}},{id:'CL097',area:{ha:0.47,ac:1.17}},{id:'CL093',area:{ha:0.2,ac:0.49}},{id:'CL094',area:{ha:0.57,ac:1.4}},{id:'CL142',area:{ha:1.51,ac:3.74}}]},
+      {id:41,name:'VISWANATHAN S/O SUKUMARANKANI',surveyNo:'41',claimNo:41,totalPlots:6,totalArea:{ha:3.81,ac:9.42},plots:[{id:'CL098',area:{ha:0.12,ac:0.3}},{id:'CL099',area:{ha:0.51,ac:1.26}},{id:'CL100',area:{ha:0.26,ac:0.64}},{id:'CL101',area:{ha:0.67,ac:1.65}},{id:'CL102',area:{ha:1.31,ac:3.24}},{id:'CL103',area:{ha:0.94,ac:2.33}}]},
+      {id:42,name:'SUKUMARI W/O RAVINDRAN',surveyNo:'42',claimNo:42,totalPlots:2,totalArea:{ha:0.21,ac:0.53},plots:[{id:'CL104',area:{ha:0.14,ac:0.35}},{id:'CL105',area:{ha:0.07,ac:0.18}}]},
+      {id:43,name:'RAJESH S/O CHANDIRANKANI',surveyNo:'43',claimNo:43,totalPlots:1,totalArea:{ha:0.15,ac:0.38},plots:[{id:'CL106',area:{ha:0.15,ac:0.38}}]},
+      {id:44,name:'MADHU S/O BALAKRISHNAN',surveyNo:'44',claimNo:44,totalPlots:2,totalArea:{ha:0.26,ac:0.65},plots:[{id:'CL107',area:{ha:0.1,ac:0.26}},{id:'CL108',area:{ha:0.16,ac:0.39}}]},
+      {id:45,name:'AMBULI W/O LAKSHMANAN',surveyNo:'45',claimNo:45,totalPlots:2,totalArea:{ha:0.58,ac:1.43},plots:[{id:'CL109',area:{ha:0.1,ac:0.25}},{id:'CL110',area:{ha:0.48,ac:1.18}}]},
+      {id:46,name:'PUSHPAKARAN S/O KUTTIYAPPI',surveyNo:'46',claimNo:46,totalPlots:2,totalArea:{ha:1.3,ac:3.21},plots:[{id:'CL111',area:{ha:0.33,ac:0.81}},{id:'CL112',area:{ha:0.97,ac:2.4}}]},
+      {id:47,name:'GOMATHI W/O KUTTIYAPPI',surveyNo:'47',claimNo:47,totalPlots:2,totalArea:{ha:0.56,ac:1.39},plots:[{id:'CL113',area:{ha:0.19,ac:0.48}},{id:'CL114',area:{ha:0.37,ac:0.91}}]},
+      {id:48,name:'CHANDIRABABU S/O KUTTIYAPPI',surveyNo:'48',claimNo:48,totalPlots:2,totalArea:{ha:0.61,ac:1.5},plots:[{id:'CL115',area:{ha:0.17,ac:0.42}},{id:'CL116',area:{ha:0.44,ac:1.08}}]},
+      {id:49,name:'USHAKUMARI W/O SATHISH',surveyNo:'49',claimNo:49,totalPlots:2,totalArea:{ha:0.64,ac:1.58},plots:[{id:'CL117',area:{ha:0.31,ac:0.76}},{id:'CL118',area:{ha:0.33,ac:0.82}}]},
+      {id:50,name:'SHEELA.G W/O MADHU',surveyNo:'50',claimNo:50,totalPlots:4,totalArea:{ha:3.25,ac:8.04},plots:[{id:'CL119',area:{ha:0.2,ac:0.48}},{id:'CL120',area:{ha:1.16,ac:2.87}},{id:'CL157',area:{ha:0.34,ac:0.85}},{id:'CL121',area:{ha:1.55,ac:3.84}}]},
+      {id:51,name:'OMANA S/O SASIKANI',surveyNo:'51',claimNo:51,totalPlots:1,totalArea:{ha:0.35,ac:0.86},plots:[{id:'CL123',area:{ha:0.35,ac:0.86}}]},
+      {id:52,name:'VIJAYAKUMAR S/O SASIKANI',surveyNo:'52',claimNo:52,totalPlots:3,totalArea:{ha:2.36,ac:5.83},plots:[{id:'CL124',area:{ha:0.73,ac:1.8}},{id:'CL125',area:{ha:0.15,ac:0.37}},{id:'CL126',area:{ha:1.48,ac:3.66}}]},
+      {id:53,name:'SAROJAM W/O SUNDRESAN',surveyNo:'53',claimNo:53,totalPlots:2,totalArea:{ha:1.04,ac:2.6},plots:[{id:'CL127',area:{ha:0.88,ac:2.19}},{id:'CL128',area:{ha:0.16,ac:0.41}}]},
+      {id:54,name:'SIVAKUMAR S/O KRISHNANKUTTI',surveyNo:'54',claimNo:54,totalPlots:3,totalArea:{ha:1.41,ac:3.51},plots:[{id:'CL129',area:{ha:0.23,ac:0.58}},{id:'CL156',area:{ha:0.08,ac:0.2}},{id:'CL130',area:{ha:1.1,ac:2.73}}]},
+      {id:55,name:'AJITHAKUMARI W/O SAJJU',surveyNo:'55',claimNo:55,totalPlots:1,totalArea:{ha:0.04,ac:0.11},plots:[{id:'CL131',area:{ha:0.04,ac:0.11}}]},
+      {id:56,name:'AMMUKUTTI W/O CHANDIRANKANI',surveyNo:'56',claimNo:56,totalPlots:2,totalArea:{ha:0.58,ac:1.44},plots:[{id:'CL137',area:{ha:0.5,ac:1.25}},{id:'CL138',area:{ha:0.08,ac:0.19}}]},
+      {id:57,name:'AJIKUMAR S/O SATHANANTHANKANI',surveyNo:'57',claimNo:57,totalPlots:8,totalArea:{ha:1.48,ac:3.63},plots:[{id:'CL132',area:{ha:0.11,ac:0.27}},{id:'CL133',area:{ha:0.07,ac:0.18}},{id:'CL134',area:{ha:0.08,ac:0.19}},{id:'CL139',area:{ha:0.09,ac:0.21}},{id:'CL140',area:{ha:0.31,ac:0.77}},{id:'CL135',area:{ha:0.22,ac:0.53}},{id:'CL136',area:{ha:0.26,ac:0.64}},{id:'CL141',area:{ha:0.34,ac:0.84}}]},
+      {id:58,name:'KUNJAMMA W/O KOCHANKANI',surveyNo:'58',claimNo:58,totalPlots:1,totalArea:{ha:0.05,ac:0.13},plots:[{id:'CL144',area:{ha:0.05,ac:0.13}}]},
+      {id:59,name:'MADHAVI W/O DIVAKARANKANI',surveyNo:'59',claimNo:59,totalPlots:2,totalArea:{ha:0.76,ac:1.89},plots:[{id:'CL163',area:{ha:0.08,ac:0.2}},{id:'CL145',area:{ha:0.68,ac:1.69}}]},
+      {id:60,name:'MAHINDIRAN S/O PARAPANKANI',surveyNo:'60',claimNo:60,totalPlots:3,totalArea:{ha:2.38,ac:5.89},plots:[{id:'CL146',area:{ha:0.31,ac:0.77}},{id:'CL143',area:{ha:1.45,ac:3.58}},{id:'CL147',area:{ha:0.62,ac:1.54}}]},
+      {id:61,name:'MANIKANDAN S/O CHANDIRANKANI',surveyNo:'61',claimNo:61,totalPlots:1,totalArea:{ha:0.17,ac:0.41},plots:[{id:'CL148',area:{ha:0.17,ac:0.41}}]},
+      {id:62,name:'THANKAMMA W/O RAVINDRAN',surveyNo:'62',claimNo:62,totalPlots:1,totalArea:{ha:0.34,ac:0.85},plots:[{id:'CL149',area:{ha:0.34,ac:0.85}}]},
+      {id:63,name:'RAVIKANI S/O NARAYANANKANI',surveyNo:'63',claimNo:63,totalPlots:2,totalArea:{ha:1.93,ac:4.76},plots:[{id:'CL153',area:{ha:0.67,ac:1.66}},{id:'CL150',area:{ha:1.26,ac:3.1}}]},
+      {id:64,name:'KARUMI W/O ARJUNANKANI',surveyNo:'64',claimNo:64,totalPlots:1,totalArea:{ha:0.11,ac:0.28},plots:[{id:'CL151',area:{ha:0.11,ac:0.28}}]},
+      {id:65,name:'RETHISH S/O CHELLADURAI',surveyNo:'65',claimNo:65,totalPlots:1,totalArea:{ha:0.17,ac:0.42},plots:[{id:'CL152',area:{ha:0.17,ac:0.42}}]},
+      {id:66,name:'RETHISH S/O THANGAPPAN',surveyNo:'66',claimNo:66,totalPlots:1,totalArea:{ha:0.23,ac:0.56},plots:[{id:'CL154',area:{ha:0.23,ac:0.56}}]},
+      {id:67,name:'SARANYA W/O VIJU',surveyNo:'67',claimNo:67,totalPlots:1,totalArea:{ha:0.2,ac:0.49},plots:[{id:'CL155',area:{ha:0.2,ac:0.49}}]},
+      {id:68,name:'SINDHU W/O SRIKUMAR',surveyNo:'68',claimNo:68,totalPlots:1,totalArea:{ha:0.22,ac:0.55},plots:[{id:'CL158',area:{ha:0.22,ac:0.55}}]},
+      {id:69,name:'SOBANA W/O SUKUKANI',surveyNo:'69',claimNo:69,totalPlots:4,totalArea:{ha:0.51,ac:1.26},plots:[{id:'CL161',area:{ha:0.03,ac:0.07}},{id:'CL162',area:{ha:0.06,ac:0.16}},{id:'CL159',area:{ha:0.19,ac:0.46}},{id:'CL160',area:{ha:0.23,ac:0.57}}]},
+      {id:70,name:'SUKUMARAN S/O PARAPANKANI',surveyNo:'70',claimNo:70,totalPlots:1,totalArea:{ha:0.31,ac:0.77},plots:[{id:'CL165',area:{ha:0.31,ac:0.77}}]},
+      {id:71,name:'VASANTHA W/O CHELLADURAI',surveyNo:'71',claimNo:71,totalPlots:1,totalArea:{ha:0.03,ac:0.07},plots:[{id:'CL166',area:{ha:0.03,ac:0.07}}]},
+      {id:72,name:'VICHITRA W/O RETHEESH',surveyNo:'72',claimNo:72,totalPlots:1,totalArea:{ha:0.54,ac:1.32},plots:[{id:'CL167',area:{ha:0.54,ac:1.32}}]},
+      {id:73,name:'VIKRAMAN S/O KUTTICHERKANKANI',surveyNo:'73',claimNo:73,totalPlots:1,totalArea:{ha:0.51,ac:1.27},plots:[{id:'CL168',area:{ha:0.51,ac:1.27}}]},
+      {id:74,name:'VIJAYA W/O VIJAYAN',surveyNo:'74',claimNo:74,totalPlots:3,totalArea:{ha:0.53,ac:1.32},plots:[{id:'CL169',area:{ha:0.06,ac:0.16}},{id:'CL170',area:{ha:0.23,ac:0.57}},{id:'CL171',area:{ha:0.24,ac:0.59}}]},
+      {id:75,name:'VIJAYAKUMAR S/O MUNDANKANI',surveyNo:'75',claimNo:75,totalPlots:2,totalArea:{ha:0.26,ac:0.63},plots:[{id:'CL172',area:{ha:0.02,ac:0.05}},{id:'CL173',area:{ha:0.24,ac:0.58}}]},
+      {id:76,name:'MEENAKSHI W/O RAMANKANI',surveyNo:'76',claimNo:76,totalPlots:1,totalArea:{ha:0.68,ac:1.67},plots:[{id:'CL175',area:{ha:0.68,ac:1.67}}]}
+    ]
+  }
+};
+
+// Live data object (starts as copy of DEFAULT_DATA)
+let appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let currentClaims=[], selectedClaim=null, currentVillage='';
+
+// ─── FILE PATHS ────────────────────────────────────────────────
+// Relative to the HTML file location: E:\Kani app\
+// Public land plots from shapefile
+const PUBLIC_LAND = [
+  {id:'PL001', name:'Community Hall',       area:{ha:0.02, ac:0.06}},
+  {id:'PL002', name:'Common Land (Temple)', area:{ha:0.09, ac:0.23}},
+  {id:'PL003', name:'Common Land',          area:{ha:0.01, ac:0.02}},
+  {id:'PL004', name:'Common Land',          area:{ha:0.25, ac:0.63}},
+  {id:'PL005', name:'Common Land',          area:{ha:0.05, ac:0.12}},
+  {id:'PL006', name:'Common Land',          area:{ha:0.13, ac:0.31}}
+];
+
+const PATH = {
+  cult : (plotId)  => `pdf/claims/3.Cultivation_Land_Sketch/${plotId}.pdf`,
+  pub  : (plotId)  => `pdf/claims/5.Public_Land_Sketch/${plotId}.pdf`,
+  vil  : (village) => {
+    // Build absolute file:// path from current HTML location
+    // This is the most reliable method when double-clicking HTML
+    const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+    return base + 'pdf/claims/3.Cultivation_Land_Sketch/' + village + '_Village.pdf';
+  }
+};
+
+// ─── PDF OPENER ────────────────────────────────────────────────
+// Uses <a> click — works on file:// without server
+let _toastTimer;
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { t.className = 'toast'; }, 4000);
+}
+
+function openLocalPDF(path, label) {
+  showToast('📄 ' + label);
+  if (window.Android && window.Android.openPDF) {
+    let rel = path.replace(/^file:\/\/[^/]*/, '').replace(/^\//, '');
+    window.Android.openPDF(rel);
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = path;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { if(a.parentNode) document.body.removeChild(a); }, 300);
+}
+
+function openCult(plotId)  { openLocalPDF(PATH.cult(plotId), plotId + ' — Cultivation Sketch'); }
+
+function showPublicLandBox() {
+  const panel = document.getElementById('pubPanel');
+  const list  = document.getElementById('pubList');
+  panel.classList.add('visible');
+  list.innerHTML = PUBLIC_LAND.map(p => `
+    <div class="pub-item">
+      <span class="pub-tag">${p.id}</span>
+      <span class="pub-name">${p.name}</span>
+      <span class="pub-area">${p.area.ha}Ha/${p.area.ac}Ac</span>
+      <button class="pbtn pbtn-pub" onclick="openPub('${p.id}')" style="padding:5px 10px;font-size:11px;">
+        🏛️ PDF
+      </button>
+    </div>`).join('');
+}
+
+function hidePublicLandBox() {
+  document.getElementById('pubPanel').classList.remove('visible');
+}
+function openPub(plotId)   { openLocalPDF(PATH.pub(plotId),  plotId + ' — Public Land Sketch'); }
+
+function openVillagePDF(village) {
+  // Build absolute path from current page location
+  const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+  const path = base + 'pdf/claims/3.Cultivation_Land_Sketch/' + village + '_Village.pdf';
+  showToast('🗺️ Opening village PDF...');
+  const a = document.createElement('a');
+  a.href = path;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { if(a.parentNode) document.body.removeChild(a); }, 300);
+}
+function openVil(village) {
+  const path = PATH.vil(village);
+  // Try anchor click first
+  const a = document.createElement('a');
+  a.href = path;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { if(a.parentNode) document.body.removeChild(a); }, 300);
+  // Show fallback link in toast area for 10 seconds
+  showVilFallback(path, village);
+}
+
+function showVilFallback(path, village) {
+  // Remove any existing fallback
+  const old = document.getElementById('vilFallback');
+  if (old) old.remove();
+  
+  const div = document.createElement('div');
+  div.id = 'vilFallback';
+  div.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#0d47a1;color:#fff;padding:16px 24px;border-radius:12px;z-index:9999;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90vw;';
+  div.innerHTML = `
+    <div style="font-size:13px;margin-bottom:10px;opacity:.9;">If PDF did not open, click the direct link below:</div>
+    <a href="${path}" target="_blank" style="color:#f9c74f;font-size:15px;font-weight:700;text-decoration:underline;">
+      🗺️ Open ${village} Village PDF
+    </a>
+    <div style="margin-top:10px;">
+      <button onclick="document.getElementById('vilFallback').remove()" 
+        style="background:rgba(255,255,255,.2);border:none;color:#fff;padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12px;">
+        ✕ Close
+      </button>
+    </div>`;
+  document.body.appendChild(div);
+  setTimeout(() => { const e = document.getElementById('vilFallback'); if(e) e.remove(); }, 15000);
+}
+
+// ─── EDIT DATA PANEL ───────────────────────────────────────────
+function toggleEdit() {
+  const p = document.getElementById('editPanel');
+  const visible = p.classList.toggle('visible');
+  if (visible) {
+    // Populate editor with just the claims section for easy editing
+    document.getElementById('dataEditor').value =
+      JSON.stringify(appData.claims, null, 2);
+  }
+}
+
+function loadEditorData() {
+  try {
+    const newClaims = JSON.parse(document.getElementById('dataEditor').value);
+    // Validate basic structure
+    let count = 0;
+    Object.values(newClaims).forEach(arr => count += arr.length);
+    appData.claims = newClaims;
+    showToast('✅ Data loaded! ' + count + ' total claimants.');
+    // Refresh current view if village is selected
+    if (currentVillage) {
+      currentClaims = appData.claims[currentVillage] || [];
+      document.getElementById('claimCount').textContent = currentClaims.length;
+      renderClaims();
+      showVillageBanner(currentVillage);
+    }
+    document.getElementById('editPanel').classList.remove('visible');
+  } catch(e) {
+    showToast('❌ JSON Error: ' + e.message, true);
+  }
+}
+
+function resetEditorData() {
+  appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  document.getElementById('dataEditor').value = JSON.stringify(appData.claims, null, 2);
+  showToast('↩ Reset to demo data');
+}
+
+function toggleGuide() {
+  document.getElementById('folderGuide').classList.toggle('visible');
+}
+
+// ─── DROPDOWN LOADERS ─────────────────────────────────────────
+function loadDistricts() {
+  const s=document.getElementById('state').value;
+  const dd=document.getElementById('district');
+  dd.innerHTML='<option value="">-- தேர்ந்தெடுக்கவும் --</option>';
+  ['taluk','village'].forEach(id=>{
+    document.getElementById(id).innerHTML='<option value="">-- தேர்ந்தெடுக்கவும் --</option>';
+    document.getElementById(id).disabled=true;
+  });
+  if(s && appData.districts[s]){
+    appData.districts[s].forEach(d=>{ const o=document.createElement('option'); o.value=d; o.textContent=d; dd.appendChild(o); });
+    dd.disabled=false;
+  } else dd.disabled=true;
+  resetClaims();
+}
+
+function loadTaluks() {
+  const d=document.getElementById('district').value;
+  const ts=document.getElementById('taluk');
+  ts.innerHTML='<option value="">-- தேர்ந்தெடுக்கவும் --</option>';
+  document.getElementById('village').innerHTML='<option value="">-- தேர்ந்தெடுக்கவும் --</option>';
+  document.getElementById('village').disabled=true;
+  if(d && appData.taluks[d]){
+    appData.taluks[d].forEach(t=>{ const o=document.createElement('option'); o.value=t; o.textContent=t; ts.appendChild(o); });
+    ts.disabled=false;
+  } else ts.disabled=true;
+  resetClaims();
+}
+
+function loadVillages() {
+  const t=document.getElementById('taluk').value;
+  const vs=document.getElementById('village');
+  vs.innerHTML='<option value="">-- தேர்ந்தெடுக்கவும் --</option>';
+  if(t && appData.villages[t]){
+    appData.villages[t].forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; vs.appendChild(o); });
+    vs.disabled=false;
+  } else vs.disabled=true;
+  resetClaims();
+}
+
+function loadClaims() {
+  const village=document.getElementById('village').value;
+  currentVillage=village;
+  if(!village){ resetClaims(); return; }
+  currentClaims = appData.claims[village] || [];
+  document.getElementById('claimCount').textContent = currentClaims.length;
+  renderClaims();
+  showVillageBanner(village);
+  showPublicLandBox();
+}
+
+// ─── VILLAGE BANNER ────────────────────────────────────────────
+function showVillageBanner(village) {
+  selectedClaim=null;
+  document.getElementById('detailsPanel').innerHTML=`
+    <div class="village-banner">
+      <div class="vb-info">
+        <h3>🏘️ ${village} கிராமம் / Village</h3>
+        <p>${currentClaims.length} கோரிக்கைகள் • பொது நிலங்கள் கீழே தனி பெட்டியில் காண்க</p>
+      </div>
+      <button class="pbtn pbtn-vil" onclick="openVillagePDF('${village}')">
+        🗺️ Village Overall Drawing PDF
+      </button>
+    </div>
+    <div class="empty-state" style="height:calc(100% - 120px)">
+      <div class="eicon">👈</div>
+      <p>இடது பட்டியலில் இருந்து ஒரு பயனாளியை தேர்ந்தெடுக்கவும்<br>
+      <small style="font-size:12px;color:#bbb;">Select a claimant from the left list</small></p>
+    </div>`;
+}
+
+// ─── RENDER CLAIMS ─────────────────────────────────────────────
+function renderClaims(filter='') {
+  const list=document.getElementById('claimsList');
+  const fil=filter.toLowerCase();
+  const filtered=currentClaims.filter(c=>
+    c.name.toLowerCase().includes(fil) ||
+    String(c.claimNo).includes(fil) ||
+    String(c.surveyNo).includes(fil)
+  );
+  if(!filtered.length){
+    list.innerHTML='<div class="empty-state"><div class="eicon">🔍</div><p>தேடல் முடிவுகள்<br>கிடைக்கவில்லை</p></div>';
+    return;
+  }
+  list.innerHTML=filtered.map(c=>`
+    <div class="claim-item ${selectedClaim&&selectedClaim.id===c.id?'active':''}" onclick="selectClaim(${c.id})">
+      <div class="cname">${c.name}</div>
+      <div class="cmeta">📄 Survey: ${c.surveyNo} | Claim: ${c.claimNo} | ${c.totalPlots} plots | ${c.totalArea.ac} Ac</div>
+    </div>`).join('');
+}
+
+function filterClaims(){ renderClaims(document.getElementById('searchBox').value); }
+
+function selectClaim(id){
+  selectedClaim=currentClaims.find(c=>c.id===id);
+  if(!selectedClaim) return;
+  renderClaims(document.getElementById('searchBox').value);
+  showClaimDetails();
+}
+
+// ─── CLAIM DETAILS ─────────────────────────────────────────────
+function showClaimDetails() {
+  const c=selectedClaim, v=currentVillage;
+
+  const plotRows = c.plots.map(p=>`
+    <div class="plot-pdf-row">
+      <span class="plot-tag">${p.id}</span>
+      <span class="plot-area-lbl">${p.area ? p.area.ha+' Ha / '+p.area.ac+' Ac' : ''}</span>
+      <button class="pbtn pbtn-cult" onclick="openCult('${p.id}')">
+        🌾 Cultivation Sketch
+      </button>
+    </div>`).join('');
+
+  document.getElementById('detailsPanel').innerHTML=`
+    <div class="detail-header">
+      <h2>${c.name}</h2>
+      <div class="dsub">Survey No. ${c.surveyNo} | Gram Sabha Claim No. ${c.claimNo} | ${v}</div>
+    </div>
+
+    <div class="pdf-section">
+      <div class="pdf-section-title">
+        🌾 Cultivation Land Sketch PDFs — Claim ${c.claimNo}
+        <span style="margin-left:auto;">
+          <button class="pbtn pbtn-vil" onclick="openVillagePDF('${v}')">🗺️ Village Overall PDF</button>
+        </span>
+      </div>
+      ${plotRows}
+    </div>
+
+    <div class="alert alert-info">
+      <strong>📅 FRA 2006 குறிப்பு:</strong> இந்த நிலங்கள் 13.12.2005 அன்று அனுபவத்தில் இருந்த நிலங்கள் மட்டுமே.
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box"><div class="snum">${c.totalPlots}</div><div class="slbl">மொத்த நில துண்டுகள்<br>Total Plots</div></div>
+      <div class="stat-box"><div class="snum">${c.totalArea.ha}</div><div class="slbl">ஹெக்டேர் / Hectares</div></div>
+      <div class="stat-box"><div class="snum">${c.totalArea.ac}</div><div class="slbl">ஏக்கர் / Acres</div></div>
+      <div class="stat-box" style="background:linear-gradient(135deg,#92400e,#b45309)">
+        <div class="snum">${c.surveyNo}</div><div class="slbl">சர்வே எண் / Survey No.</div>
+      </div>
+    </div>
+
+    <div class="alert alert-warn">
+      <strong>⚠️ குறிப்பு:</strong> Plot IDs: ${c.plots.map(p=>p.id).join(', ')} — DGPS + GIS மூலம் தயார். Forest Rights Act 2006 Section 4(6) படி IFR பட்டா விண்ணப்பத்துடன் இணைக்கவும்.
+    </div>`;
+}
+
+// ─── RESET ─────────────────────────────────────────────────────
+function resetClaims(){
+  currentClaims=[]; selectedClaim=null; currentVillage='';
+  document.getElementById('claimCount').textContent='0';
+  document.getElementById('claimsList').innerHTML=
+    '<div class="empty-state"><div class="eicon">📋</div><p>மாவட்டம், தாலுக்கா,<br>கிராமம் தேர்ந்தெடுக்கவும்</p></div>';
+  document.getElementById('detailsPanel').innerHTML=
+    '<div class="empty-state"><div class="eicon">👈</div><p>பயனாளி பட்டியலில் இருந்து<br>ஒரு கோரிக்கையை தேர்ந்தெடுக்கவும்</p></div>';
+  hidePublicLandBox();
+}
+
+function resetFilters(){
+  ['state','district','taluk','village'].forEach(id=>document.getElementById(id).value='');
+  ['district','taluk','village'].forEach(id=>document.getElementById(id).disabled=true);
+  document.getElementById('searchBox').value='';
+  resetClaims();
+}
+
+
+
+</script>
+</body>
+</html>

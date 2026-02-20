@@ -1,0 +1,1 @@
+-keepclassmembers class com.kanisurvey.MainActivity$AndroidBridge { public *; }
